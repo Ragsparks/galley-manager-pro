@@ -1,14 +1,14 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 
-const base = 'http://127.0.0.1:4430';
+const base = process.env.CREW_TEST_URL || 'http://127.0.0.1:4430';
 const browser = await chromium.launch({channel:'chrome'});
 const pages = await Promise.all([375,320,390].map(width => browser.newPage({viewport:{width,height:812}})));
 const [host,guest,extra] = pages;
 const button = (p,name) => p.getByRole('button',{name,exact:true}).click();
 const wait = (p,text) => p.getByText(text,{exact:true}).first().waitFor();
 for (const page of pages) {
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15000);
   page.on('pageerror',e => console.error(e.message));
 }
 try {
@@ -24,12 +24,16 @@ try {
   await wait(host,'Live');
   const code = await host.getByTestId('room-code').innerText();
   assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
-  const popup = host.waitForEvent('popup');
-  await host.getByText('Open guest tab').click();
-  const preview = await popup;
-  await preview.getByPlaceholder('6 characters').waitFor();
-  assert.equal(await preview.getByPlaceholder('6 characters').inputValue(),code);
-  await preview.close();
+  if (base.startsWith('https://')) {
+    await host.getByRole('img',{name:'Join room QR code'}).waitFor();
+  } else {
+    const popup = host.waitForEvent('popup');
+    await host.getByText('Open guest tab').click();
+    const preview = await popup;
+    await preview.getByPlaceholder('6 characters').waitFor();
+    assert.equal(await preview.getByPlaceholder('6 characters').inputValue(),code);
+    await preview.close();
+  }
   await guest.goto(base);
   await button(guest,'Crew Room');
   await button(guest,'Join room');

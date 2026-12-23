@@ -1,4 +1,4 @@
-import { crewEnabled } from './enabled';
+import { crewEnabled, crewOrigin } from './enabled';
 import { useEffect, useState } from 'react';
 import type { DistributionResult } from '../../types';
 
@@ -27,7 +27,7 @@ class RoomError extends Error {
 }
 
 async function request(action: string, code: string, token: string, body: object = {}) {
-  const response = await fetch('/api/' + action, {
+  const response = await fetch(crewOrigin + '/api/' + action, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Room': code, 'X-Session': token },
     body: JSON.stringify(body), signal: AbortSignal.timeout(12000),
   });
@@ -92,7 +92,7 @@ export function useRoom() {
       if (ws && ws.readyState <= 1) return;
       clearTimeout(retry);
       attempts++;
-      ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/live',
+      ws = new WebSocket(crewOrigin.replace(/^http/, 'ws') + '/api/live',
         ['crew', token, code]);
       handshake = window.setTimeout(() => {
         if (!ws) return;

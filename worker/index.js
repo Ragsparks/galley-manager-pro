@@ -12,7 +12,23 @@ const expired = () => error('Room closed, expired or unavailable. Check the code
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    if (req.headers.get('Origin') !== url.origin) return error('Invalid origin.', 403);
+    const origin = req.headers.get('Origin');
+    if (origin !== url.origin && origin !== 'https://galleypro.vercel.app') return error('Invalid origin.', 403);
+    const cors = {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Room, X-Session',
+      'Access-Control-Max-Age': '3600',
+      'Vary': 'Origin',
+    };
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    const result = await this.route(req, env, url);
+    if (result.status === 101 || origin === url.origin) return result;
+    const response = new Response(result.body, result);
+    for (const [name, value] of Object.entries(cors)) response.headers.set(name, value);
+    return response;
+  },
+  async route(req, env, url) {
     const socket = req.headers.get('Upgrade')?.toLowerCase() === 'websocket';
     const action = url.pathname.split('/').pop();
     if (!['create','join','live','sync','chat','plan','leave','close'].includes(action)

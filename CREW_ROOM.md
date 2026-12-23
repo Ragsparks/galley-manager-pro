@@ -19,7 +19,7 @@ and run `node tests/permissions.mjs --short`. The normal TTL is 24 hours.
 
 ## Boundaries
 
-- The static build (`npm run build`) hides Crew Room. The crew build
+- The static build (`npm run build`) enables Crew Room on https://galleypro.vercel.app only, with HTTPS and WSS to https://galley-crew.galleypro-crew.workers.dev. Preview deployments hide the tab. The crew build
   (`npm run build:crew`) needs the same-origin Worker, SQLite Durable Objects
   and rate limit bindings defined in wrangler.jsonc. Both builds write dist.
 - Room codes grant entry. Aliases do not verify identities. No end-to-end

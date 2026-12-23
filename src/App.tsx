@@ -5,7 +5,7 @@ import { VisitAnalytics } from './components/VisitAnalytics';
 const App = () => (
   <>
     <GalleyApp />
-    {!crewEnabled && <VisitAnalytics />}
+    {(!crewEnabled || location.hostname === 'galleypro.vercel.app') && <VisitAnalytics />}
   </>
 );
 

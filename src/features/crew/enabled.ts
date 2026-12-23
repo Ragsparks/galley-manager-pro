@@ -1,3 +1,4 @@
 /// <reference types="vite/client" />
-// A plain static build (including Vercel) has no room server.
-export const crewEnabled = import.meta.env.MODE === 'crew';
+const production = location.origin === 'https://galleypro.vercel.app';
+export const crewEnabled = production || import.meta.env.MODE === 'crew';
+export const crewOrigin = production ? 'https://galley-crew.galleypro-crew.workers.dev' : location.origin;
