@@ -1,10 +1,15 @@
+import { crewEnabled } from '../crew/enabled';
 import { useState, useEffect, useCallback } from 'react';
-import { calculateDistribution } from '../../utils/distribution';
-import { DEFAULT_DIST_STRATEGY, INITIAL_OPTIONS, MAX_CAPACITY } from '../../constants';
-import type { Cart, DistributionResult, DistStrategy, Excess, MealOption } from '../../types';
+import { calculateDistribution, parseWholeCount } from '../../utils/distribution';
+import { DEFAULT_CART_NAMES, INITIAL_OPTIONS } from '../../constants';
+import type { Cart, DistributionResult, Excess, MealOption } from '../../types';
+
+import { loadPlan, loadSettings, save, type AppSettings, type Plan } from './storage';
 
 // ── Sub-view imports ──────────────────────────────────────
 import { NpHeader }       from '../../components/NpHeader';
+import { CrewRoom } from '../crew/CrewRoom';
+import { invite } from '../crew/useRoom';
 import { BottomNav }      from '../../components/BottomNav';
 import { WelcomeView }    from '../../components/WelcomeView';
 import { MealInputView }  from '../../components/MealInputView';
@@ -13,35 +18,37 @@ import { LearnView }      from '../../components/LearnView';
 import { SettingsView }   from '../../components/SettingsView';
 
 // ── Types ─────────────────────────────────────────────────
-export type Tab = 'calculate' | 'learn' | 'settings';
+export type Tab = 'crew' | 'calculate' | 'learn' | 'settings';
 export type CalcStep = 'welcome' | 'input' | 'results';
 
-export interface AppSettings {
-  darkMode: boolean;
-  mealsPerCart: number;
-  distStrategy: DistStrategy;
-  rounding: 'up' | 'down' | 'nearest';
+function withDefaultNames(names: Record<number, string>, count: number) {
+  const next = { ...names };
+  const taken = new Set(Object.values(names).map(name => name.trim().toUpperCase()));
+  DEFAULT_CART_NAMES.slice(0, count).forEach((name, index) => {
+    if (!next[index + 1] && !taken.has(name)) next[index + 1] = name;
+  });
+  return next;
 }
-
-const DEFAULT_SETTINGS: AppSettings = {
-  darkMode: false,
-  mealsPerCart: MAX_CAPACITY,
-  distStrategy: DEFAULT_DIST_STRATEGY,
-  rounding: 'up',
-};
 
 export const GalleyApp: React.FC = () => {
   // ── Navigation ──────────────────────────────────────────
-  const [activeTab, setActiveTab] = useState<Tab>('calculate');
+  const [unread, setUnread] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>(invite ? 'crew' : 'calculate');
   const [calcStep, setCalcStep] = useState<CalcStep>('welcome');
 
   // ── Settings ────────────────────────────────────────────
-  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<AppSettings>(loadSettings);
+  const [savedPlan, setSavedPlan] = useState<Plan | null>(loadPlan);
+  const [storageError, setStorageError] = useState(false);
+
+  useEffect(() => {
+    if (!save('galley.settings.v1', settings)) setStorageError(true);
+  }, [settings]);
 
   // ── Calculator data ──────────────────────────────────────
   const [numCarts, setNumCarts]       = useState<number>(4);
   const [options, setOptions]         = useState<MealOption[]>(INITIAL_OPTIONS);
-  const [cartSpecials, setCartSpecials] = useState<Record<number, number>>({});
+  const [cartSpecials, setCartSpecials] = useState<Record<number, string>>({});
   const [cartNames, setCartNames]     = useState<Record<number, string>>({});
   const [cartRows, setCartRows]       = useState<Record<number, string>>({});
 
@@ -59,19 +66,27 @@ export const GalleyApp: React.FC = () => {
     }
   }, [settings.darkMode]);
 
-  // ── Sync cart specials when numCarts changes ─────────────
+  // Only save completed plans, including subsequent edits to names and rows.
   useEffect(() => {
-    setCartSpecials(prev => {
-      const next = { ...prev };
-      for (let i = 1; i <= numCarts; i++) {
-        if (next[i] === undefined) next[i] = 0;
-      }
-      return next;
-    });
-  }, [numCarts]);
+    if (calcStep !== 'results') return;
+    const plan = { savedAt: Date.now(), numCarts, options, cartSpecials, cartNames, cartRows };
+    setSavedPlan(plan);
+    if (!save('galley.plan.v1', plan)) setStorageError(true);
+  }, [calcStep, numCarts, options, cartSpecials, cartNames, cartRows]);
+
+  const restorePlan = (plan: Plan) => {
+    setOptions(plan.options);
+    setNumCarts(plan.numCarts);
+    setCartSpecials(plan.cartSpecials);
+    setCartNames(withDefaultNames(plan.cartNames, plan.numCarts));
+    setCartRows(plan.cartRows);
+    setCalcError(null);
+    setCalcStep('input');
+  };
 
   // ── Handle cart number selection → auto-advance ──────────
   const handleCartSelect = useCallback((n: number) => {
+    setCartNames(prev => withDefaultNames(prev, n));
     setNumCarts(n);
     setCalcStep('input');
   }, []);
@@ -80,9 +95,13 @@ export const GalleyApp: React.FC = () => {
   const handleCalculate = useCallback(() => {
     setCalcError(null);
     try {
+      const specials: Record<number, number> = {};
+      for (let id = 1; id <= numCarts; id++) {
+        specials[id] = parseWholeCount(cartSpecials[id] ?? '', `Cart ${id} SPML`);
+      }
       const result: DistributionResult = calculateDistribution(
         options,
-        cartSpecials,
+        specials,
         numCarts,
         settings.distStrategy,
         settings.mealsPerCart
@@ -98,6 +117,8 @@ export const GalleyApp: React.FC = () => {
   // ── Reset to welcome ─────────────────────────────────────
   const handleReset = useCallback(() => {
     setCalcStep('welcome');
+    setSavedPlan(null);
+    if (!save('galley.plan.v1', null)) setStorageError(true);
     setCarts([]);
     setExcess(null);
     setCalcError(null);
@@ -109,8 +130,15 @@ export const GalleyApp: React.FC = () => {
 
   // ── Settings updater ─────────────────────────────────────
   const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
+    if (key !== 'darkMode') {
+      setCalcError(null);
+      if (calcStep === 'results') {
+        setCalcStep('input');
+        setCalcError('Settings changed. Review quantities and calculate again.');
+      }
+    }
     setSettings(prev => ({ ...prev, [key]: val }));
-  }, []);
+  }, [calcStep]);
 
   // ── Render ────────────────────────────────────────────────
   return (
@@ -118,21 +146,23 @@ export const GalleyApp: React.FC = () => {
 
       {/* Shared header */}
       <NpHeader />
+      {storageError && <p role="alert" className="error-box">Device storage unavailable. Changes may not be saved.</p>}
 
       {/* Main content area */}
       <div className="page-scroll" style={{ paddingTop: 0 }}>
 
         {/* ─── CALCULATE tab ─────────────────────────────── */}
         {activeTab === 'calculate' && calcStep === 'welcome' && (
-          <WelcomeView onCartSelect={handleCartSelect} />
+          <WelcomeView onCartSelect={handleCartSelect} savedPlan={savedPlan} onRestore={restorePlan} />
         )}
         {activeTab === 'calculate' && calcStep === 'input' && (
           <MealInputView
+            capacity={settings.mealsPerCart}
             numCarts={numCarts}
             options={options}
-            setOptions={setOptions}
+            setOptions={next => { setCalcError(null); setOptions(next); }}
             cartSpecials={cartSpecials}
-            setCartSpecials={setCartSpecials}
+            setCartSpecials={next => { setCalcError(null); setCartSpecials(next); }}
             cartNames={cartNames}
             setCartNames={setCartNames}
             onBack={() => setCalcStep('welcome')}
@@ -157,9 +187,16 @@ export const GalleyApp: React.FC = () => {
               return next;
             })}
             onBack={() => setCalcStep('input')}
+            onCrew={crewEnabled ? () => setActiveTab('crew') : undefined}
             onReset={handleReset}
           />
         )}
+
+        {crewEnabled && <CrewRoom onUnread={setUnread} visible={activeTab === 'crew'} calculate={() => setActiveTab('calculate')}
+          plan={calcStep === 'results' ? {
+            options, numCarts, cartSpecials, cartRows, cartNames,
+            capacity: settings.mealsPerCart, strategy: settings.distStrategy,
+          } : null} />}
 
         {/* ─── LEARN tab ─────────────────────────────────── */}
         {activeTab === 'learn' && (
@@ -177,7 +214,7 @@ export const GalleyApp: React.FC = () => {
       </div>
 
       {/* Bottom navigation */}
-      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomNav unread={unread} activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   );
 };

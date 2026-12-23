@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, X } from 'lucide-react';
-import { CART_NAME_PRESETS } from '../constants';
+import { CART_NAME_PRESETS, DEFAULT_CART_NAMES } from '../constants';
 
 interface CartNameButtonProps {
   cartId: number;
@@ -27,6 +27,9 @@ export const CartNameButton: React.FC<CartNameButtonProps> = ({
 
   const label = (name && name.trim()) || `Cart ${cartId}`;
   const taken = new Set(takenNames.map(norm));
+
+  const preferred = DEFAULT_CART_NAMES[cartId - 1];
+  const defaultName = preferred && !taken.has(preferred) ? preferred : '';
 
   const close = () => { setOpen(false); setCustom(''); };
   const pick = (val: string) => { onChange(val); close(); };
@@ -108,14 +111,14 @@ export const CartNameButton: React.FC<CartNameButtonProps> = ({
               </button>
             </div>
 
-            {(name && name.trim()) && (
+            {name && name !== defaultName && (
               <button
                 type="button"
                 className="t-label"
                 style={{ display: 'block', margin: '16px auto 0', color: 'var(--ink-3)' }}
-                onClick={() => pick('')}
+                onClick={() => pick(defaultName)}
               >
-                USE DEFAULT (CART {cartId})
+                USE DEFAULT ({defaultName || `CART ${cartId}`})
               </button>
             )}
           </div>

@@ -1,0 +1,36 @@
+.crew { max-width: 560px; margin:auto; padding: 26px 20px; overflow-wrap:anywhere; font: 15px/1.45 'Public Sans Variable',sans-serif }
+.crew h1 {margin:14px 0; font-size:44px}
+.crew em,.crew .t-label {color:var(--accent)}
+.crew-line,.crew .calc-btn,.crew .ghost-btn,.crew-tabs button {display:flex;align-items:center;gap:9px}
+.crew .calc-btn,.crew .ghost-btn {justify-content:center;margin-top:14px}
+.crew-intro {font:20px/1.4 'Newsreader Variable',serif; margin:0 0 30px;color:var(--ink-2)}
+.crew-note,.crew-invite p {color:var(--ink-2);font-size:14px;margin:20px 0}
+.crew label {display:block;margin:16px 0;font-weight:600;font-size:13px}
+.crew input {display:block;background:var(--bg2);border-bottom:1px solid var(--sep);padding:12px;width:100%;min-width:0;font-size:16px;color:var(--ink);margin-top:6px}
+.crew-head,.crew-compose,.crew-tabs {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.crew-head h1 {font-size:32px;margin:5px 0}
+.crew-head button,.crew-head b {flex-shrink:0}
+.crew-presence {font-size:13px;color:var(--ink-2);margin-bottom:14px}
+.crew-presence summary {cursor:pointer;padding:6px 0}
+.crew-live {color:#237059;font-weight:700}
+.dark .crew-live {color:#85debe}
+.crew-invite {text-align:center;background:var(--bg2);padding:16px;margin:14px 0}
+.crew-invite strong {display:block;letter-spacing:.14em;font-size:25px}
+.crew-invite img {width:132px;margin:10px auto}
+.crew-invite p {margin:0}
+.crew-tabs {border-block:1px solid var(--sep)}
+.crew-tabs button {flex:1;justify-content:center;padding:13px 0;font-weight:600;font-size:14px}
+.crew-tabs [aria-pressed=true] {color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.crew-plan {margin-top:22px}
+.crew-plan article {padding:13px 0;border-bottom:1px solid var(--sep)}
+.crew-plan article h2 {font:26px 'Newsreader Variable',serif;color:var(--accent)}
+.crew-plan article p,.crew-plan article span {font-size:14px;color:var(--ink-2)}
+.crew-log {height:clamp(190px,calc(100dvh - 400px),520px);overflow:auto;padding:14px 0}
+.crew-log article {width:fit-content;max-width:88%;padding:8px 13px;margin:8px 0;background:var(--bg2);border-left:2px solid var(--sep)}
+.crew-log .mine {margin-left:auto;border:0;border-right:2px solid var(--accent)}
+.crew-log small {font-weight:600;color:var(--ink-3)}
+.crew-compose input,.crew-compose .calc-btn {margin:0;height:48px}
+.crew-compose .calc-btn {width:50px}
+.crew .error-box {margin-top:14px}
+@media(max-width:400px){.tab-btn{letter-spacing:.06em;font-size:9px}}
+.crew-dot {width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:3px}

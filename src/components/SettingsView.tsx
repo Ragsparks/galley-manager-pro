@@ -1,9 +1,10 @@
 // SettingsView — SETTINGS page matching the notepad/editorial design image with safety modal.
 
 import React, { useState, useEffect } from 'react';
-import type { AppSettings } from '../features/galley/GalleyApp';
+import type { AppSettings } from '../features/galley/storage';
 import type { DistStrategy } from '../types';
 import { ChevronRight } from 'lucide-react';
+import { MPC_OPTIONS } from '../constants';
 import QRCode from 'qrcode';
 
 interface SettingsViewProps {
@@ -13,9 +14,7 @@ interface SettingsViewProps {
 
 type SubPage = 'none' | 'how-it-works' | 'about';
 
-const MPC_OPTIONS = [30, 35, 40, 45, 50];
 const DIST_OPTS: DistStrategy[] = ['First Carts Full', 'Equally'];
-const ROUNDING_OPTS: Array<'up' | 'down' | 'nearest'> = ['up', 'down', 'nearest'];
 
 interface PendingChange {
   key: keyof AppSettings;
@@ -26,7 +25,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, updateSett
   const [subPage, setSubPage] = useState<SubPage>('none');
   const [mpcOpen, setMpcOpen] = useState(false);
   const [distOpen, setDistOpen] = useState(false);
-  const [roundingOpen, setRoundingOpen] = useState(false);
 
   // Safety confirmation modal state for critical settings
   const [pendingChange, setPendingChange] = useState<PendingChange | null>(null);
@@ -145,7 +143,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, updateSett
           Special Meals (SPML) Deduction
         </h3>
         <p className="t-body" style={{ fontSize: 16, lineHeight: 1.65, marginBottom: 20 }}>
-          Pre-ordered special diets occupy real slots within a cart. A cart holding <span className="t-num">5</span> SPML has <span className="t-num">{settings.mealsPerCart - 5}</span> slots remaining for standard service.
+          Pre-ordered special diets occupy real slots within a cart. A cart holding <span className="t-num">5</span> SPML has <span className="t-num">{settings.mealsPerCart - 5}</span> slots remaining for standard service. Equally balances the total number of meals per cart, including SPML.
         </p>
 
         <h3 className="t-serif" style={{ fontSize: 20, fontWeight: 600, color: 'var(--ink)', margin: '0 0 8px' }}>
@@ -276,49 +274,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, updateSett
                   }}
                 >
                   {n}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Rounding rule */}
-        <div className="settings-row" style={{ position: 'relative' }}>
-          <span style={{ fontSize: 18 }}>Rounding</span>
-          <button
-            onClick={() => setRoundingOpen(v => !v)}
-            className="t-label"
-            style={{
-              color: 'var(--ink-2)', cursor: 'pointer',
-              borderBottom: '1px solid var(--sep)', paddingBottom: 2,
-            }}
-          >
-            {settings.rounding.toUpperCase()}
-          </button>
-
-          {roundingOpen && (
-            <div style={{
-              position: 'absolute', right: 0, top: '100%',
-              background: 'var(--bg)', border: '1px solid var(--sep)',
-              zIndex: 50, minWidth: 130, boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-            }}>
-              {ROUNDING_OPTS.map(r => (
-                <button
-                  key={r}
-                  onClick={() => {
-                    setRoundingOpen(false);
-                    requestSettingChange('rounding', r);
-                  }}
-                  className="t-sans"
-                  style={{
-                    display: 'block', width: '100%', padding: '10px 16px',
-                    background: r === settings.rounding ? 'var(--bg2)' : 'transparent',
-                    border: 'none', textAlign: 'left',
-                    fontSize: 12, fontWeight: r === settings.rounding ? 700 : 400,
-                    color: 'var(--ink)', cursor: 'pointer',
-                  }}
-                >
-                  {r.toUpperCase()}
                 </button>
               ))}
             </div>

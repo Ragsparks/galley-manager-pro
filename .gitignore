@@ -101,3 +101,4 @@ typings/
 dist
 build
 .vercel
+.wrangler/

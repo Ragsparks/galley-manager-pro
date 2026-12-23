@@ -7,10 +7,11 @@ import { CartNameButton } from './CartNameButton';
 
 interface MealInputViewProps {
   numCarts: number;
+  capacity: number;
   options: MealOption[];
   setOptions: (opts: MealOption[]) => void;
-  cartSpecials: Record<number, number>;
-  setCartSpecials: React.Dispatch<React.SetStateAction<Record<number, number>>>;
+  cartSpecials: Record<number, string>;
+  setCartSpecials: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   cartNames: Record<number, string>;
   setCartNames: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   onBack: () => void;
@@ -20,6 +21,7 @@ interface MealInputViewProps {
 
 export const MealInputView: React.FC<MealInputViewProps> = ({
   numCarts,
+  capacity,
   options,
   setOptions,
   cartSpecials,
@@ -35,25 +37,8 @@ export const MealInputView: React.FC<MealInputViewProps> = ({
     setOptions(options.map((o, i) => i === idx ? { ...o, [field]: value } : o));
   };
 
-  const handleValueChange = (idx: number, raw: string) => {
-    // Allow only digits
-    const cleaned = raw.replace(/[^0-9]/g, '');
-    updateOption(idx, 'value', cleaned);
-  };
-
-  // ── SPML handlers ────────────────────────────────────────
-  const handleSpecialChange = (id: number, raw: string) => {
-    const cleaned = raw.replace(/[^0-9]/g, '');
-    const val = cleaned === '' ? 0 : Math.min(parseInt(cleaned, 10), 40);
-    setCartSpecials(prev => ({ ...prev, [id]: val }));
-  };
-
-  const stepSpecial = (id: number, delta: number) => {
-    setCartSpecials(prev => {
-      const cur = prev[id] ?? 0;
-      const next = Math.max(0, Math.min(40, cur + delta));
-      return { ...prev, [id]: next };
-    });
+  const changeSpecial = (id: number, value: string) => {
+    setCartSpecials(prev => ({ ...prev, [id]: value }));
   };
 
   return (
@@ -97,11 +82,11 @@ export const MealInputView: React.FC<MealInputViewProps> = ({
 
             {/* Count input (Public Sans, strictly non-italic) */}
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
               value={opt.value}
               placeholder="0"
-              onChange={e => handleValueChange(idx, e.target.value)}
+              onChange={e => updateOption(idx, 'value', e.target.value)}
               className="field-count"
               aria-label={`${opt.name || `Option ${idx + 1}`} quantity`}
             />
@@ -112,12 +97,15 @@ export const MealInputView: React.FC<MealInputViewProps> = ({
       {/* ── SPML per cart ─────────────────────────────────── */}
       <div style={{ marginTop: 32 }}>
         <span className="t-label" style={{ marginBottom: 8, display: 'block' }}>
-          SPECIAL MEALS (SPML) PER CART
+          SPECIAL MEALS (SPML) PER CART · MAX {capacity}
         </span>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 16px' }}>
           {Array.from({ length: numCarts }).map((_, i) => {
             const id = i + 1;
+            const raw = cartSpecials[id] ?? '';
+            const count = Number(raw);
+            const invalid = !/^\d*$/.test(raw) || count > capacity;
             const taken = Array.from({ length: numCarts }, (_, k) => k + 1)
               .filter(other => other !== id)
               .map(other => cartNames[other])
@@ -141,21 +129,24 @@ export const MealInputView: React.FC<MealInputViewProps> = ({
 
                 {/* Stepper with Public Sans digits */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                  <button className="qty-step-btn" onClick={() => stepSpecial(id, -1)} aria-label="Decrease SPML">
+                  <button className="qty-step-btn" disabled={invalid || count <= 0} onClick={() => changeSpecial(id, String(count - 1))} aria-label="Decrease SPML">
                     <Minus size={13} />
                   </button>
                   <input
-                    type="number"
+                    type="text"
                     inputMode="numeric"
-                    value={cartSpecials[id] ?? 0}
-                    onChange={e => handleSpecialChange(id, e.target.value)}
+                    value={raw}
+                    placeholder="0"
+                    aria-label={`Cart ${id} SPML`}
+                    aria-invalid={invalid}
+                    onChange={e => changeSpecial(id, e.target.value)}
                     className="t-num"
                     style={{
                       width: 28, textAlign: 'center', background: 'none', border: 'none', outline: 'none',
                       fontSize: 18, fontWeight: 600, color: 'var(--accent)',
                     }}
                   />
-                  <button className="qty-step-btn" onClick={() => stepSpecial(id, +1)} aria-label="Increase SPML">
+                  <button className="qty-step-btn" disabled={invalid || count >= capacity} onClick={() => changeSpecial(id, String(count + 1))} aria-label="Increase SPML">
                     <Plus size={13} />
                   </button>
                 </div>
@@ -167,7 +158,7 @@ export const MealInputView: React.FC<MealInputViewProps> = ({
 
       {/* Error display */}
       {calcError && (
-        <div className="error-box" style={{ marginTop: 20 }}>
+        <div role="alert" className="error-box" style={{ marginTop: 20 }}>
           {calcError}
         </div>
       )}

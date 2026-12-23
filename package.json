@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "crew": "npm run build:crew && wrangler dev --local --ip 127.0.0.1 --port 4430",
+    "test:crew": "node tests/permissions.mjs && node tests/crew.mjs",
+    "build:crew": "tsc && vite build --mode crew"
   },
   "dependencies": {
     "@fontsource-variable/newsreader": "^5.3.0",
@@ -25,10 +28,12 @@
     "@types/react-dom": "^18.2.21",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.19",
+    "playwright-core": "^1.66.1",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.3",
     "typescript": "^5.2.2",
     "vite": "^7.3.0",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "wrangler": "^4.177.0"
   }
 }
