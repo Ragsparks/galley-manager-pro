@@ -17,6 +17,7 @@ interface ResultsViewProps {
   cartRows: Record<number, string>;
   onRowChange: (id: number, val: string) => void;
   onBack: () => void;
+  onCrew?: () => void;
   onReset: () => void;
 }
 
@@ -28,6 +29,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   cartRows,
   onRowChange,
   onBack,
+  onCrew,
   onReset,
 }) => {
   const exportRef = useRef<HTMLDivElement>(null);
@@ -271,7 +273,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
       </div>
 
-      {/* New plan reset button */}
+      {onCrew && <button className="calc-btn" style={{ marginTop: 24 }} onClick={onCrew}>Open Crew Room</button>}
       <button
         onClick={onReset}
         className="ghost-btn"

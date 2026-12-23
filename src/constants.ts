@@ -25,5 +25,8 @@ export const CART_NAME_PRESETS: string[] = [
   'L3A', 'R3A', 'L4A', 'R4A', 'L5A', 'R5A',
 ];
 
+export const DEFAULT_CART_NAMES = CART_NAME_PRESETS.slice(0, 6);
+
 // Colours for the three menu options in pie charts (same palette as the Learn page).
 export const MEAL_COLORS: string[] = ['#b5772a', '#6b2f6b', '#3d7a3d', '#2f5d8a', '#8a2f3f', '#6b6b2f'];
+export const MPC_OPTIONS = [30, 35, 40, 45, 50];

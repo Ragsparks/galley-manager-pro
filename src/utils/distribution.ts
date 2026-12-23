@@ -2,7 +2,7 @@ import type { Cart, DistributionResult, DistStrategy, MealOption } from '../type
 import { MAX_CAPACITY } from '../constants';
 
 /** Parse an inventory field without silently truncating decimals or accepting junk. */
-const parseWholeCount = (value: string, label: string): number => {
+export const parseWholeCount = (value: string, label: string): number => {
   const normalized = value.trim();
   if (normalized === '') return 0;
   if (!/^\d+$/.test(normalized)) {
@@ -37,7 +37,7 @@ const validateInputs = (
 
 /**
  * Water-fill a set of carts as evenly as possible, never exceeding capacity.
- * Used globally for Equally and in pairs for First Carts Full.
+ * Used for normal meals within each pair in First Carts Full.
  */
 const allocateEvenly = (amount: number, capacities: number[]): number[] => {
   const result = capacities.map(() => 0);
@@ -133,8 +133,16 @@ export const calculateDistribution = (
 
   // Determine each cart's normal-meal target before assigning meal types.
   if (distStrategy === 'Equally') {
-    const targets = allocateEvenly(totalNormalMeals, carts.map(cart => cart.effectiveCapacity));
-    carts.forEach((cart, index) => { cart.normalAssigned = targets[index]; });
+    // SPML stay in their assigned carts. Fill the lowest combined loads first,
+    // breaking ties in cart order. Stop at capacity even for excess inventory.
+    let remaining = totalNormalMeals;
+    for (let level = 0; level < maxCapacity && remaining > 0; level++) {
+      for (const cart of carts) {
+        if (cart.specialCount + cart.normalAssigned !== level) continue;
+        cart.normalAssigned++;
+        if (--remaining === 0) break;
+      }
+    }
   } else if (numCarts > 2 && numCarts % 2 === 0) {
     // For an even fleet larger than two, fill carts in pairs:
     // balance within the current pair, then move to the next pair.
